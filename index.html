@@ -1,0 +1,295 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="icon.ico"><title>拍点 · 动态鼓谱工作室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2f5;color:#152c3a;font:14px "Microsoft YaHei UI",sans-serif}button,input,select{font:inherit;border-radius:8px;border:1px solid #dce3e6;padding:8px 11px;background:white;color:inherit;min-width:0}button{cursor:pointer;white-space:nowrap;font-weight:550}button:hover{background:#e4f8f3;border-color:#25b698;color:#075847}button:disabled{opacity:.45;cursor:default}button.main{background:#086c60;color:white;border-color:#086c60}button.main:hover{background:#025449}nav,.flex{display:flex;align-items:center;gap:10px;flex-wrap:wrap}nav{background:#112335;color:white;padding:14px 3%;gap:14px}nav button{background:#20374a;border-color:#395164}nav select{color:white;background:#20374a;border-color:#395164;max-width:215px}nav strong{font-size:21px}nav .mint{color:#102636;border:none;background:#68efd3;padding:10px 20px}small,.muted,label{font-size:13px;color:#647884}nav small{color:#bcd0dc}.space{flex:1}main{max-width:1560px;padding:20px 3% 32px;margin:auto;display:grid;grid-template-columns:268px minmax(0,1fr);gap:20px}article,aside,dialog{border:1px solid #dee6eb;border-radius:14px;background:white;padding:18px;box-shadow:0 3px 9px #10364a06}aside{align-self:start}h2{font-size:16px;margin:0 0 14px}label{display:block;margin-bottom:12px}label input:not([type=checkbox]),label select{margin-top:6px;width:100%;color:#122735;background:#f8fafb}input:focus,select:focus{outline:2px solid #28c8a4}input[type=range]{accent-color:#058370;padding:0;cursor:pointer}hr{border:0;border-top:1px solid #e6ecef;margin:17px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.drop{display:block;width:100%;border:1px dashed #62b5a9;background:#f1fbf9;color:#05685a;padding:18px 5px;line-height:2}.drop small{display:block;font-weight:400}#screen{width:100%;display:block;aspect-ratio:16/9;max-height:56vh;object-fit:contain;background:#e3e9ee}#player{background:#fff;border:1px solid #dae3e8;border-radius:12px;overflow:hidden}.transport{padding:12px 16px;font-variant-numeric:tabular-nums}#time{font-size:13px}.tag{background:#e7f7f3;color:#056a60;border-radius:5px;font-size:12px;padding:4px 8px}#edit{margin-top:16px}#edit canvas{display:block;width:100%;touch-action:none;cursor:ew-resize;border:1px solid #dfe8ec;border-radius:7px;margin:12px 0}#edit button{padding:6px 10px;font-size:13px}#edit select{max-width:205px}#status{display:none;background:#d6f7ec;padding:11px 3%;color:#0d5145}#status.on{display:flex}#toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);background:#152a3a;color:white;border-radius:8px;padding:14px 24px;z-index:10;max-width:90%}dialog{width:720px;max-width:95%;max-height:90vh}dialog::backdrop{background:#08223799}.page{padding:9px;border-bottom:1px solid #dfe9ec}.page img{width:75px;height:80px;object-fit:contain}.page span{overflow-wrap:anywhere;max-width:250px}#crop{width:100%;max-height:54vh;object-fit:contain;cursor:crosshair;touch-action:none}p{line-height:1.8}summary{cursor:pointer;color:#06796b}#timeline{min-width:70px}#saved{font-size:12px;color:#a3bdc9}#queue{max-height:52vh;overflow:auto}#title{font-size:18px;font-weight:700}#stats{margin:0 0 12px}#pages{width:100%}.note{line-height:1.7;font-size:12px;color:#657d8a}#bar{max-width:120px}#track{font-size:12px;max-width:165px}#track option{font-size:14px}@media(max-width:970px){main{grid-template-columns:222px minmax(0,1fr);gap:10px;padding:12px}aside,article{padding:12px}nav small,#saved{display:none}}@media(max-width:760px){main{display:flex;flex-direction:column}aside{width:100%;order:2}#screen{max-height:none}#title{font-size:16px}} 
+</style>
+<nav><svg width="38" height="38" viewBox="0 0 40 40" stroke="#67efd5" fill="none" stroke-width="3" stroke-linecap="round"><path d="M4 4L18 12M36 4L22 12M3 17H37M3 35H37M6 21V31M34 21V31"/><path stroke="#fff" d="M12 21L18 31M18 21L12 31M22 21L28 31M28 21L22 31"/></svg><strong>拍点</strong><small>动态鼓谱工作室</small><select id="track" title="切换曲目"></select><button id="new">＋ 新建</button><span class="space" id="saved"></span><button id="copy">另存副本</button><button id="folder">成品文件夹</button><button class="mint" id="export">导出 MP4　↗</button></nav>
+<div id="status" class="flex"><span id="msg"></span><progress max="100" id="progress"></progress><button id="cancel">取消导出</button><button id="dismiss">关闭</button></div>
+<main><aside>
+<h2>乐谱来源</h2><button id="upload" class="drop">＋ 导入图片谱<small>可拖入多张 JPG、PNG、WebP</small></button><input id="files" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+<hr><h2>曲目信息</h2><label>曲名<input id="name" maxlength="25"></label><label>演奏者 / 原曲<input id="artist" maxlength="30"></label><label>制谱署名<input id="credit" maxlength="22"></label>
+<hr><h2>节拍与播放　<span class="tag">4 / 4</span></h2>
+<div class="grid"><label>速度 BPM<input id="bpm" type="number" min="30" max="300"></label><label>预备小节<input id="prep" type="number" min="0" max="8"></label></div>
+<label>逐行滚动耗时<select id="scroll"><option value="0.5">半拍</option><option value="1">1 拍</option><option value="1.5">1.5 拍</option><option value="2">2 拍</option><option value="3">3 拍</option><option value="4">4 拍</option></select></label>
+<label>节拍器音量　<span id="vol"></span><input type="range" id="volume" min="0" max="100"></label>
+<label><input type="checkbox" id="accent"> 第一拍加重</label>
+<hr><details><summary>如何制作动态谱</summary><p class="note">新建曲目后导入清晰、水平的五线鼓谱，按实际顺序排列图片。确认速度和预备小节数。自动识别为估算，请检查每行小节数和连休。漏掉的行可用框选补录。<br>下方校准区可拖动分隔线和拍点。空格播放或暂停。更改自动保存在本机，建议先另存副本。导出为四行滚动的 1080p 60 帧视频，仅含节拍器，输出保存在应用目录的「我的动态谱」。</p></details>
+</aside><section>
+<div id="stats" class="flex"><span id="title"></span><span class="tag" id="count"></span><span class="space"></span><small>四行滚动　·　1080p　60 fps</small></div>
+<div id="player"><canvas id="screen" width="1920" height="1080"></canvas><div class="flex transport"><button id="play" class="main">▶　播放</button><button id="home" title="回到预备拍">回开头</button><input class="space" id="timeline" type="range" min="0" value="0" step=".01"><span id="time"></span><select id="rate" title="预览速度，不影响导出"><option value=".5">0.5×</option><option value=".75">0.75×</option><option selected value="1">1×</option></select></div></div>
+<article id="edit">
+<div class="flex"><b>谱行校准</b><button id="prev">‹</button><select id="rows"></select><button id="next">›</button><span class="space"></span><button id="up">上移</button><button id="down">下移</button><button id="repeat">复制行</button><button id="remove">删行</button><button id="undo">撤销</button></div>
+<canvas id="strip" width="1920" height="274"></canvas>
+<button id="trim" style="margin-bottom:10px">检查全曲行尾空小节</button>
+<div class="flex"><select id="bar"></select><button id="split">拆为两小节</button><button id="merge">合并右侧</button><button id="even">均分四拍</button><span class="space"></span><small>连休小节</small><input id="rest" type="number" min="0" max="99" style="width:65px"><input id="cue" placeholder="段落名" maxlength="3" style="width:86px"></div>
+<p class="note" style="margin-bottom:0">点击谱面选中小节，拖动橙色小节线或绿色拍点校准。连休填实际小节数，普通小节填 0。</p>
+</article></section></main>
+<dialog id="importer"><div class="flex"><b>导入谱页</b><span class="space"></span><button onclick="$('importer').close()">关闭</button></div><p class="note">按演奏顺序排列。框选适合补录漏识别的单行，可多次框选。导入会添加到当前曲目。</p><div id="queue"></div><canvas id="crop" hidden></canvas><p id="info"></p><div class="flex"><button id="addfiles">继续选图</button><span class="space"></span><button id="insert">插在选中行后</button><button class="main" id="append">加入曲尾</button></div></dialog>
+<div id="toast" hidden></div>
+<script>
+const $=id=>document.getElementById(id), ctx=$('screen').getContext('2d'),pen=$('strip').getContext('2d'),clone=structuredClone
+let p,ri=0,bi=0,seq=[],images={},t=0,duration=0,playing=false,historyStack=[],stamp=0,audio,base,scheduled=0,sources=[],pending=Promise.resolve(),queue=[],drag=null,toastTime,lastState='',isBusy=false
+function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTime);toastTime=setTimeout(()=>$('toast').hidden=true,4300)}
+window.onunhandledrejection=e=>toast(String(e.reason))
+async function api(k,b){let r=await fetch(k,b===undefined?{cache:'no-store'}:{method:'POST',headers:{'X-Studio':'1'},body:b instanceof Blob?b:JSON.stringify(b)});let x=await r.json();if(!r.ok)throw Error(x);return x}
+const id=()=>crypto.randomUUID().replaceAll('-',''),row=()=>p.rows[ri],bar=()=>row()?.bars[bi],total=()=>duration*60/p.bpm
+function opts(el,items){el.replaceChildren(...items.map(([v,l])=>new Option(l,v)))}
+async function library(){let list=await api('list');opts($('track'),list.map(q=>[q.id,q.name+'  ·  '+q.bpm]));$('track').value=p.id}
+function save(){let n=++stamp;$('saved').textContent='保存中…';let data=clone(p);pending=pending.catch(()=>{}).then(()=>api('save',data)).then(()=>{if(stamp===n)$('saved').textContent='已保存至本机'}).catch(e=>{$('saved').textContent='保存失败';toast(e)});return pending}
+function snapshot(){historyStack.push([clone(p),ri,bi]);if(historyStack.length>40)historyStack.shift()}
+const fields=['name','artist','credit','prep','bpm','scroll','volume','accent']
+function inputs(){for(let k of fields)if(k==='accent')$(k).checked=p[k];else $(k).value=p[k];$('vol').textContent=p.volume+'%'}
+function openProject(data){pause();p=data;ri=bi=t=0;historyStack=[];inputs();build();$('saved').textContent='已保存至本机'}
+$('screen').onclick=()=>{if(!seq.length)$('files').click()}
+function build(){
+ $('screen').style.cursor=p.rows.length?'default':'pointer'
+ seq=[];let menu=[]
+ p.rows.forEach((r,i)=>{
+ let start=seq.length+1
+ if(!images[r.img]){let img=new Image;images[r.img]=img;img.onload=()=>{draw();edit()};img.src='img/'+r.img}
+ r.bars.forEach((b,j)=>{for(let k=0;k<(b.rest||1);k++)seq.push({i,j,b,k,start})})
+ menu.push([i,'第 '+(i+1)+' 行　'+start+' – '+seq.length+' 小节'])
+ })
+ duration=4*(seq.length+p.prep);t=Math.min(t,duration)
+ $('timeline').max=duration;$('title').textContent=p.name;$('count').textContent=p.rows.length+' 行 · '+seq.length+' 小节'
+ opts($('rows'),menu);$('edit').hidden=!seq.length
+ for(let k of ['play','home','timeline','export'])$(k).disabled=!seq.length||k==='export'&&isBusy
+ select(ri,bi,false);draw()
+}
+function select(i,j=0,jump=true){
+ if(!seq.length)return
+ ri=Math.max(0,Math.min(i,p.rows.length-1));bi=Math.max(0,Math.min(j,row().bars.length-1))
+ $('rows').value=ri;let start=seq.findIndex(s=>s.i===ri)+1
+ opts($('bar'),row().bars.map((b,k)=>{let a=start;start+=b.rest||1;return [k,'第 '+a+' 小节']}));$('bar').value=bi
+ $('rest').value=bar().rest;$('cue').value=row().cue;$('merge').disabled=bi===row().bars.length-1;$('undo').disabled=!historyStack.length
+ if(jump){pause();t=(p.prep+seq.findIndex(s=>s.i===ri&&s.j===bi))*4;draw()}edit()
+}
+function text(c,s,x,y,size,color='#112335',align='center'){c.fillStyle=color;c.font='bold '+size+'px "Microsoft YaHei UI",sans-serif';c.textAlign=align;c.textBaseline='middle';c.fillText(s,x,y)}
+function rect(c,x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+function paper(c,r,y){let im=images[r.img];if(im?.naturalWidth){c.globalCompositeOperation='screen';c.filter='invert(1)';c.globalCompositeOperation='multiply';c.drawImage(im,0,y);c.filter='none';c.globalCompositeOperation='source-over'}}
+const fmt=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0')
+function draw(){
+ if(!p)return
+ $('time').textContent=fmt(t*60/p.bpm)+' / '+fmt(total());$('timeline').value=t
+ let c=ctx;rect(c,0,0,1920,1080,'white')
+ if(!seq.length){
+ rect(c,0,0,1920,1080,'#112335')
+ c.strokeStyle='#66efd5';c.lineWidth=10;c.lineCap='round'
+ for(let [a,b,x,y] of [[883,286,945,319],[1037,286,975,319],[881,346,1039,346],[881,424,1039,424],[894,364,894,406],[1026,364,1026,406],[923,364,946,406],[946,364,923,406],[974,364,997,406],[997,364,974,406]]){
+ c.beginPath();c.moveTo(a,b);c.lineTo(x,y);c.stroke()}
+ text(c,'导入第一张鼓谱',960,547,61,'white')
+ text(c,'点击这里选择图片，或将多张谱页拖到这里',960,655,34,'#bbd1df')
+ text(c,'JPG    /    PNG    /    WebP',960,759,28,'#66efd5')
+ return}
+ let beat=Math.min(t,duration-.00001),m=Math.floor(beat/4)-p.prep,pos=beat%4,s=seq[Math.max(0,m)],first=Math.min(s.i,Math.max(0,p.rows.length-4)),u=Math.min(1,pos/p.scroll),off=first>0&&s.i===first&&m+1===s.start?236*(1-u*u*(3-2*u)):0
+ for(let j=first-(off>0?1:0);j<first+4;j++){
+ let r=p.rows[j];if(!r)continue
+ let y=116+(j-first)*236+off,active=m>=0&&j===s.i
+ rect(c,24,y,1872,2,'#dae4eb')
+ if(active){rect(c,s.b.l,y+8,s.b.r-s.b.l,220,'#d1f6ec');rect(c,5,y+22,9,192,'#067667')}
+ text(c,seq.find(a=>a.i===j).start,58,y+128,31,active?'#067667':'#63798c');text(c,r.cue,58,y+85,21,'#067667')
+ c.globalAlpha=j<s.i?.48:1;paper(c,r,y);c.globalAlpha=1
+ if(active){let {b,k}=s,n=Math.floor(pos),x=b.rest?b.x[0]+(b.x[4]-b.x[0])*(k+pos/4)/b.rest:b.x[n]+(b.x[n+1]-b.x[n])*(pos-n)
+ rect(c,x-3,y+22,6,b.rest?136:192,'#ef542ebd');c.beginPath();c.moveTo(x-16,y+12);c.lineTo(x+16,y+12);c.lineTo(x,y+31);c.fillStyle='#ef542e';c.fill()
+ if(b.rest)text(c,'连休  '+(k+1)+' / '+b.rest,(b.l+b.r)/2,y+192,27,'#067667')}
+ }
+ rect(c,0,0,1920,116,'#112335');rect(c,40,27,7,63,'#66efd5')
+ text(c,p.name.slice(0,14),76,42,43,'white','left');text(c,[p.artist,p.credit].filter(Boolean).join('  |  ').slice(0,33),77,88,21,'#bbd1df','left')
+ text(c,fmt(t*60/p.bpm),760,58,34,'#bbd1df');text(c,p.bpm+' BPM',927,58,38,'#66efd5');text(c,'4/4',1095,58,38,'white')
+ let col=m<0?'#ffcd81':'#66efd5';text(c,m<0?'预备拍   '+(m+p.prep+1)+' / '+p.prep:'小节   '+(m+1)+' / '+seq.length,1316,58,36,col)
+ for(let i=0;i<4;i++){let hit=i===Math.floor(pos);c.fillStyle=hit?col:'#2a4054';c.beginPath();c.arc(1534+i*102,58,hit?39:34,0,Math.PI*2);c.fill();text(c,i+1,1534+i*102,59,38,hit?'#112335':'white')}
+ rect(c,0,1060,1920,20,'#dae5e9');rect(c,0,1068,1920*t/duration,12,'#067667')
+}
+function edit(){
+ if(!row())return
+ rect(pen,0,0,1920,274,'white');let b=bar();rect(pen,b.l,0,b.r-b.l,274,'#e2faf4');paper(pen,row(),27)
+ for(let a of row().bars){
+ for(let x of [a.l,a.r]){rect(pen,x-2,0,4,274,'#e6793d');rect(pen,x-8,254,16,20,'#e6793d')}
+ a.x.forEach((x,k)=>{if(k===4&&x===a.r||a.rest&&k>0&&k<4)return;rect(pen,x-1.5,33,3,209,'#00847777');text(pen,a.rest?(k?'止':'休'):k+1,x,19,26,'#067667')})
+ }
+}
+
+function pause(){
+ playing=false;for(let src of sources)try{src.stop()}catch{}sources=[]
+ $('play').textContent='▶　播放'
+}
+function loop(){
+ if(!playing)return
+ let speed=+$('rate').value*p.bpm/60;t=Math.max(0,(audio.currentTime-base)*speed)
+ while(scheduled<duration&&base+scheduled/speed<audio.currentTime+.15){
+ let at=base+scheduled/speed
+ if(at>=audio.currentTime){
+ let osc=audio.createOscillator(),g=audio.createGain()
+ osc.frequency.value=1060;g.gain.setValueAtTime(.5*p.volume/100*(p.accent&&scheduled%4?.55:1),at);g.gain.setTargetAtTime(0,at,.01)
+ osc.connect(g).connect(audio.destination);osc.start(at);osc.stop(at+.08);sources.push(osc)
+ }
+ scheduled++
+ }
+ if(t>=duration){t=duration;pause()}
+ let s=seq[Math.floor(t/4)-p.prep];if(s&&(ri!==s.i||bi!==s.j))select(s.i,s.j,false)
+ draw();if(playing)requestAnimationFrame(loop)
+}
+$('play').onclick=async()=>{
+ if(playing)return pause()
+ if(t>=duration)t=0
+ audio??=new AudioContext;await audio.resume();playing=true;scheduled=Math.ceil(t-.0001);base=audio.currentTime+.045-t*60/p.bpm/+$('rate').value
+ $('play').textContent='Ⅱ　暂停';loop()
+}
+$('rate').onchange=()=>{if(playing){pause();$('play').click()}}
+$('timeline').oninput=e=>{pause();t=+e.target.value;let s=seq[Math.max(0,Math.floor(Math.min(duration-.001,t)/4)-p.prep)];select(s.i,s.j,false);draw()}
+$('home').onclick=()=>{pause();t=0;select(0,0,false);draw()}
+document.onkeydown=e=>{if(e.code==='Space'&&!$('importer').open&&!/INPUT|SELECT|BUTTON/.test(e.target.tagName)){e.preventDefault();$('play').click()}}
+function change(fn,i=ri,j=bi){pause();snapshot();fn();ri=i;bi=j;build();select(ri,bi);save()}
+$('rows').onchange=e=>select(+e.target.value)
+$('bar').onchange=e=>select(ri,+e.target.value)
+$('prev').onclick=()=>select(ri-1);$('next').onclick=()=>select(ri+1)
+function move(d){let i=ri+d;if(p.rows[i])change(()=>{let a=row();p.rows.splice(ri,1);p.rows.splice(i,0,a)},i)}
+$('trim').onclick=async()=>{
+ pause()
+ const doc=p,found=[],tmp=document.createElement('canvas')
+ tmp.width=1920;tmp.height=236
+ const g=tmp.getContext('2d',{willReadFrequently:true})
+ for(let i=0;i<doc.rows.length;i++){
+  let r=doc.rows[i],b=r.bars.at(-1),w=b.r-b.l
+  if(r.bars.length<2||b.rest||w<36)continue
+  let im=images[r.img];await im.decode()
+  if(doc!==p)return
+  g.drawImage(im,0,0)
+  let margin=Math.max(12,Math.floor(w*.18))
+  let data=g.getImageData(b.l+margin,0,w-2*margin,236).data
+  if(!data.some((v,n)=>n%4===0&&v>36))found.push(i)
+ }
+ if(!found.length)return toast('未发现谱线外的空小节')
+ if(confirm('第 '+found.map(i=>i+1).join('、')+' 行的末格没有谱线。移除这 '+found.length+' 个空小节？可撤销。')){
+   change(()=>found.forEach(i=>p.rows[i].bars.pop()),found[0],0)
+ }
+}
+$('up').onclick=()=>move(-1);$('down').onclick=()=>move(1)
+$('repeat').onclick=()=>change(()=>p.rows.splice(ri+1,0,clone(row())),ri+1,0)
+$('remove').onclick=()=>{if(confirm('删除这一行谱？'))change(()=>p.rows.splice(ri,1),Math.max(0,Math.min(ri,p.rows.length-2)),0)}
+$('undo').onclick=()=>{if(!historyStack.length)return;pause();[p,ri,bi]=historyStack.pop();inputs();build();select(ri,bi);save();libraryAfter()}
+function even(l,r){return {l,r,x:[.06,.295,.53,.765,1].map(k=>Math.round(l+(r-l)*k)),rest:0}}
+$('even').onclick=()=>change(()=>{let b=bar();Object.assign(b,even(b.l,b.r))})
+$('split').onclick=()=>{let {l,r}=bar(),m=Math.round((l+r)/2);if(r-l<90)return toast('小节过窄，请先调整分隔线');change(()=>row().bars.splice(bi,1,even(l,m),even(m,r)))}
+$('merge').onclick=()=>change(()=>row().bars.splice(bi,2,even(bar().l,row().bars[bi+1].r)))
+$('cue').onchange=e=>change(()=>row().cue=e.target.value)
+$('rest').onchange=e=>change(()=>bar().rest=Math.max(0,Math.min(99,Math.round(+e.target.value))))
+const coord=e=>Math.round((e.clientX-$('strip').getBoundingClientRect().left)*1920/$('strip').clientWidth)
+$('strip').onpointerdown=e=>{
+ let x=coord(e),list=row().bars,handles=[]
+ list.forEach((b,i)=>{handles.push({x:b.l,i,k:-1});b.x.forEach((v,k)=>{if(k===4&&v===b.r||b.rest&&k>0&&k<4)return;handles.push({x:v,i,k})})})
+ handles.push({x:list.at(-1).r,i:list.length,k:-1})
+ let near=handles.sort((a,b)=>Math.abs(x-a.x)-Math.abs(x-b.x))[0]
+ let j=list.findIndex(b=>b.r>=x)
+ select(ri,j<0?list.length-1:j)
+ if(Math.abs(near.x-x)<16){drag=near;snapshot();$('strip').setPointerCapture(e.pointerId)}
+}
+$('strip').onpointermove=e=>{
+ if(!drag)return
+ let {i,k}=drag,x=coord(e),b=row().bars[i],a=row().bars[i-1]
+ if(k===-1){
+ if(x<(a?a.x[3]+6:40)||x>(b?b.x[0]-5:1886))return
+ if(a){a.r=x;a.x[4]=x}if(b)b.l=x
+ }else{
+ if(x<(k?b.x[k-1]+3:b.l+2)||x>(k===4?b.r:b.x[k+1]-3))return
+ b.x[k]=x
+ }
+ edit();draw()
+}
+$('strip').onlostpointercapture=()=>{if(drag){drag=null;build();save()}}
+async function libraryAfter(){await pending;await library()}
+for(let k of fields)$(k).onchange=()=>{
+ pause();snapshot();let el=$(k),v=el.value
+ if(el.type==='number'||el.type==='range')v=Math.max(+el.min,Math.min(+el.max,Math.round(+v)))
+ if(k==='scroll')v=+v;if(k==='accent')v=el.checked;if(k==='name')v=v.trim()||'未命名'
+ p[k]=v;inputs();build();save();if(['bpm','name'].includes(k))libraryAfter()
+}
+$('volume').oninput=e=>$('vol').textContent=e.target.value+'%'
+$('track').onchange=async e=>{let k=e.target.value;await pending;openProject(await api('get/'+k));$('track').value=k}
+async function fresh(copy){
+ let name=prompt(copy?'副本名称':'新建曲目名称',copy?p.name+' 副本':'新鼓谱')
+ if(!name?.trim())return
+ let q=copy?clone(p):{rows:[],artist:'',credit:'',volume:100,prep:2,bpm:120,scroll:1.5,accent:false}
+ q.id=id();q.name=name.trim().slice(0,25);openProject(q);await save();library()
+ if(!copy)$('upload').click()
+}
+$('new').onclick=()=>fresh(false);$('copy').onclick=()=>fresh(true)
+$('upload').onclick=()=>{$('files').click()};$('addfiles').onclick=$('upload').onclick
+$('files').onchange=e=>{add([...e.target.files]);e.target.value=''}
+document.ondragover=e=>e.preventDefault()
+document.ondrop=e=>{e.preventDefault();add([...e.dataTransfer.files])}
+let scanning=0
+async function add(files){
+ pause();if(!$('importer').open){queue=[];$('importer').showModal()}
+ for(let f of files){
+ let item={f,url:URL.createObjectURL(f),rows:[],note:'识别中…'}
+ queue.push(item);scanning++;renderQ()
+ try{let response=await api('scan',f);item.rows=response.rows;item.ref=response.ref;item.note=item.rows.length?'':'请框选单行'}catch(err){item.note='无法识别，请换图'}
+ scanning--;renderQ()
+ }
+ if(queue.length&&queue.every(q=>q.ref&&q.ref.key===queue[0].ref.key)){
+ queue.sort((a,b)=>a.ref.order-b.ref.order);renderQ()
+ $('info').textContent+=' 已匹配曲库并按原谱排序。'
+ }
+}
+function renderQ(){
+ $('crop').hidden=true;$('queue').replaceChildren()
+ queue.forEach((q,i)=>{
+ let div=document.createElement('div');div.className='page flex'
+ let img=new Image;img.src=q.url;div.append(img)
+ let label=document.createElement('span');label.textContent=(i+1)+'  '+q.f.name+' · '+(q.note||q.rows.length+' 行');label.className='space';div.append(label)
+ for(let [s,fn] of [['↑',()=>{if(i)queue.splice(i-1,0,queue.splice(i,1)[0]);renderQ()}],['↓',()=>{if(queue[i+1])queue.splice(i+1,0,queue.splice(i,1)[0]);renderQ()}],['框选',()=>crop(q,img)],['移除',()=>{queue.splice(i,1);renderQ()}]]){
+ let b=document.createElement('button');b.textContent=s;b.onclick=fn;b.disabled=!!scanning;div.append(b)}
+ $('queue').append(div)
+ })
+ let n=queue.reduce((s,q)=>s+q.rows.length,0)
+ $('info').textContent='共 '+n+' 行。导入后请核对 BPM、小节线和连休。'
+ $('append').disabled=$('insert').disabled=!n||!!scanning
+ $('insert').hidden=!p.rows.length
+ $('append').textContent=p.rows.length?'加入当前曲尾':'生成动态谱'
+}
+function crop(q,img){
+ let c=$('crop'),g=c.getContext('2d')
+ c.hidden=false;c.width=img.naturalWidth;c.height=img.naturalHeight;c.style.width='min(100%, '+Math.floor(innerHeight*.53*c.width/c.height)+'px)';g.drawImage(img,0,0)
+ $('info').textContent='在图片上拖出一行完整谱，首次框选将替代本页自动结果。'
+ c.scrollIntoView();let a
+ const point=e=>[Math.round(e.offsetX*c.width/c.clientWidth),Math.round(e.offsetY*c.height/c.clientHeight)]
+ c.onpointerdown=e=>{a=point(e);c.setPointerCapture(e.pointerId)}
+ c.onpointermove=e=>{if(!a)return;let [x,y]=point(e);g.drawImage(img,0,0);rect(g,a[0],a[1],x-a[0],y-a[1],'#00bb9944')}
+ c.onpointerup=async e=>{
+ if(!a)return
+ let [x,y]=point(e),tmp=document.createElement('canvas');tmp.width=Math.abs(x-a[0]);tmp.height=Math.abs(y-a[1])
+ tmp.getContext('2d').drawImage(img,-Math.min(x,a[0]),-Math.min(y,a[1]));a=null
+ if(Math.min(tmp.width,tmp.height)<35)return
+ let data=await api('row',await new Promise(r=>tmp.toBlob(r)))
+ if(!q.manual)q.rows=[];q.manual=true;q.rows.push(...data);q.note='手动 '+q.rows.length+' 行';renderQ()
+ }
+}
+function append(at){
+ if(queue.some(q=>!q.rows.length)&&!confirm('跳过未识别出谱行的图片？'))return
+ if(p.rows.length&&!confirm('即将把谱行加入《'+p.name+'》并自动保存。制作另一首歌请取消，先点「新建」。'))return
+ let rows=queue.flatMap(q=>q.rows)
+ change(()=>{
+ if(!p.rows.length&&queue.every(q=>q.ref&&q.ref.key===queue[0].ref.key)){
+ let {key,order,...preset}=queue[0].ref;Object.assign(p,preset);inputs()
+ }
+ p.rows.splice(at,0,...rows)
+ },at,0);if(at===0)$('home').click();$('importer').close();libraryAfter()
+ toast('已加入 '+rows.length+' 行，请核对速度和小节数')
+}
+$('append').onclick=()=>append(p.rows.length);$('insert').onclick=()=>append(Math.min(ri+1,p.rows.length))
+$('importer').onclose=()=>{for(let q of queue)URL.revokeObjectURL(q.url)}
+$('folder').onclick=()=>api('folder',{})
+$('export').onclick=async()=>{pause();$('export').disabled=true;try{await api('export',p);lastState='';await poll()}catch(e){$('export').disabled=false;toast(e)}}
+$('cancel').onclick=()=>api('cancel',{})
+$('dismiss').onclick=()=>$('status').className='flex'
+async function poll(){
+ let j=await api('job');isBusy=j.state==='busy'
+ if(j.state===lastState&&!isBusy)return
+ lastState=j.state;$('export').disabled=isBusy||!seq.length
+ $('status').className=j.state==='idle'?'flex':'flex on'
+ $('dismiss').hidden=isBusy;$('cancel').hidden=$('progress').hidden=!isBusy
+ $('progress').value=j.percent||0
+ $('msg').textContent=isBusy?'正在导出 '+j.percent+'%　请保持应用开启':j.state==='done'?'已保存至「我的动态谱」　'+j.file:'导出失败　'+j.error
+}
+;(async()=>{let list=await api('list');openProject(list.length?await api('get/'+list[0].id):{id:id(),name:'新鼓谱',rows:[],artist:'',credit:'',volume:100,prep:2,bpm:120,scroll:1.5,accent:false});await library();await poll();setInterval(()=>poll().catch(()=>{$('saved').textContent='本地服务已断开，请重新双击拍点.exe'}),1800)})()
+</script></html>
