@@ -1,3 +1,5 @@
+import { registerPlugin } from './capacitor-core.js';
+const videoStore=registerPlugin('VideoStore');
 const $=id=>document.getElementById(id), canvas=$('stage'),ctx=canvas.getContext('2d');
 const project={rows:[]};let tick=0,started=0,playing=false,raf=0,ac=null,base=0,nextClick=0,recording=null;
 function settings(){return {title:$('title').value.trim()||'新曲目',bpm:+$('bpm').value||120,prep:+$('prep').value||0,span:+$('span').value||0,volume:+$('volume').value/100,accent:$('accent').checked}}
@@ -68,7 +70,7 @@ async function play(exporting=false){if(!project.rows.length){message('请先导
  if(!canvas.captureStream||!window.MediaRecorder){message('当前设备不支持视频录制');return}
  let stream=canvas.captureStream(30),dest=ac.createMediaStreamDestination();stream.addTrack(dest.stream.getAudioTracks()[0]);let mime=['video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(MediaRecorder.isTypeSupported);
  if(!mime){message('当前设备没有可用的视频编码格式');return}
- let rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000}),chunks=[],native=window.Capacitor?.Plugins?.VideoStore,chain=Promise.resolve(),ext=mime.includes('mp4')?'mp4':'webm',filename=s.title.replace(/[\\/:*?"<>|]/g,'_')+'.'+ext;
+ let rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:3500000}),chunks=[],native=window.Capacitor?.isNativePlatform?.()?videoStore:null,chain=Promise.resolve(),ext=mime.includes('mp4')?'mp4':'webm',filename=s.title.replace(/[\\/:*?"<>|]/g,'_')+'.'+ext;
  if(native)await native.begin({filename,mime});
  async function storeChunk(blob){let bytes=new Uint8Array(await blob.arrayBuffer());for(let start=0;start<bytes.length;start+=524288){let part=bytes.subarray(start,start+524288),binary='';for(let i=0;i<part.length;i++)binary+=String.fromCharCode(part[i]);await native.append({data:btoa(binary)})}}
  rec.ondataavailable=e=>{if(!e.data.size)return;if(native)chain=chain.then(()=>storeChunk(e.data));else chunks.push(e.data)};
@@ -77,7 +79,7 @@ async function play(exporting=false){if(!project.rows.length){message('请先导
  recording={rec,audio:dest};rec.start(1000);$('cancel').hidden=false;message('正在实时录制，请保持页面打开。') }
  playing=true;base=ac.currentTime+.08;nextClick=0;$('play').textContent='暂停';frame()}
 $('files').onchange=async e=>{let fs=[...e.target.files];for(let f of fs){try{let im=await loadImage(await fileData(f));project.rows.push(...detectRows(im));message(`已导入 ${project.rows.length} 行。请检查小节线。`)}catch(err){message('读取 '+f.name+' 失败：'+err.message)}}loaded=[];refresh();e.target.value=''};
-$('saveProject').onclick=()=>{let blob=new Blob([JSON.stringify({settings:settings(),rows:project.rows})],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=settings().title+'.paidian.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+$('saveProject').onclick=async()=>{let json=JSON.stringify({settings:settings(),rows:project.rows}),filename=settings().title.replace(/[\\/:*?"<>|]/g,'_')+'.paidian.json';try{if(window.Capacitor?.isNativePlatform?.()){await videoStore.begin({filename,mime:'application/json'});let bytes=new TextEncoder().encode(json);for(let start=0;start<bytes.length;start+=524288){let part=bytes.subarray(start,start+524288),binary='';for(let i=0;i<part.length;i++)binary+=String.fromCharCode(part[i]);await videoStore.append({data:btoa(binary)})}await videoStore.finish();message('工程已存入“下载/拍点”')}else{let blob=new Blob([json],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}}catch(err){message('保存工程失败：'+err.message)}};
 $('openProject').onchange=async e=>{try{let p=JSON.parse(await e.target.files[0].text());if(!Array.isArray(p.rows))throw Error('工程格式错误');project.rows=p.rows;for(let k of ['title','bpm','prep','span','volume','accent'])if(p.settings?.[k]!==undefined)$(k)[k==='accent'?'checked':'value']=k==='volume'?p.settings[k]*100:p.settings[k];loaded=[];refresh();message('工程已打开')}catch(err){message(err.message)}};
 $('play').onclick=()=>playing?stop():play();$('stop').onclick=()=>{stop();drawStage()};$('export').onclick=()=>play(true);$('cancel').onclick=stop;
 for(let k of ['title','bpm','prep','span'])$(k).oninput=()=>drawStage();

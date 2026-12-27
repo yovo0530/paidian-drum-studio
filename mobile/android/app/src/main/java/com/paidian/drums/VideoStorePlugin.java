@@ -27,11 +27,11 @@ public class VideoStorePlugin extends Plugin {
         try {
             if (Build.VERSION.SDK_INT >= 29) {
                 ContentValues values = new ContentValues();
-                values.put(MediaStore.Video.Media.DISPLAY_NAME, filename);
-                values.put(MediaStore.Video.Media.MIME_TYPE, mime);
-                values.put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/拍点");
-                values.put(MediaStore.Video.Media.IS_PENDING, 1);
-                uri = getContext().getContentResolver().insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values);
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, filename);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, (mime.startsWith("video/") ? Environment.DIRECTORY_MOVIES : Environment.DIRECTORY_DOWNLOADS) + "/拍点");
+                values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                uri = getContext().getContentResolver().insert(mime.startsWith("video/") ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
                 if (uri == null) throw new Exception("无法创建视频文件");
                 output = getContext().getContentResolver().openOutputStream(uri);
             } else {
@@ -62,7 +62,7 @@ public class VideoStorePlugin extends Plugin {
             output = null;
             if (Build.VERSION.SDK_INT >= 29 && uri != null) {
                 ContentValues values = new ContentValues();
-                values.put(MediaStore.Video.Media.IS_PENDING, 0);
+                values.put(MediaStore.MediaColumns.IS_PENDING, 0);
                 getContext().getContentResolver().update(uri, values, null, null);
             }
             uri = null;
