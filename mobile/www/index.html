@@ -1,0 +1,11 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="theme-color" content="#112335"><title>拍点 手机版</title><link rel="stylesheet" href="style.css"></head><body>
+<header><b>拍点</b><span>动态鼓谱</span><button id="saveProject">保存工程</button></header>
+<main>
+<section class="controls"><label>曲名<input id="title" value="新曲目"></label><label>速度 BPM<input id="bpm" type="number" min="30" max="300" value="120"></label><label>预备小节<input id="prep" type="number" min="0" max="8" value="2"></label><label>逐行滚动拍数<input id="span" type="number" min="0" max="4" step=".5" value="1.5"></label><label>节拍音量<input id="volume" type="range" min="0" max="100" value="70"></label><label class="check"><input id="accent" type="checkbox">第一拍加重</label></section>
+<section class="buttons"><label class="btn primary">导入谱图<input id="files" type="file" accept="image/*" multiple hidden></label><label class="btn">打开工程<input id="openProject" type="file" accept=".json,application/json" hidden></label><button id="play">播放</button><button id="stop">停止</button></section>
+<p id="message">导入一张或多张鼓谱图片。校准后可以直接跟练或导出视频。</p>
+<section id="preview"><div id="hud"><strong id="playingTitle">新曲目</strong><span id="clock">0:00</span><span id="beat">预备</span></div><canvas id="stage" width="1280" height="720"></canvas></section>
+<div class="buttons"><button id="export" class="primary">导出跟练视频</button><button id="cancel" hidden>取消导出</button><span id="progress"></span></div>
+<h2>谱行与拍点</h2><p>自动识别后，请逐行检查。左右两端与小节线可拖动，按“分割”或“删除”修正多余小节。连休谱行可设置小节数。</p>
+<div id="rows"></div>
+</main><script type="module" src="app.js"></script></body></html>
